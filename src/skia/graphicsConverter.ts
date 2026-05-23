@@ -1,6 +1,7 @@
 import { SHAPES } from '@pixi/core';
 import type { Graphics } from 'pixi.js-legacy';
 import type { Canvas, CanvasKit, Paint, Path } from '@rollerbird/canvaskit-wasm-pdf';
+import type { PixiGraphicsDataLike } from '../types/graphicsData';
 import { applyFillPaint, applyStrokePaint } from './colorUtils';
 
 /** Сбрасывает незавершённый path и заполняет points в geometry (нужно до чтения для Skia). */
@@ -10,23 +11,6 @@ export function prepareGraphicsGeometry(graphics: Graphics): void {
   if (geometry.graphicsData.length > 0) {
     geometry.updateBatches();
   }
-}
-
-interface GraphicsDataLike {
-  shape: {
-    type: number;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    radius?: number;
-    points?: number[];
-    closeStroke?: boolean;
-  };
-  fillStyle: { color: number; alpha: number; visible?: boolean };
-  lineStyle: { width: number; color: number; alpha: number; visible?: boolean };
-  matrix?: { a: number; b: number; c: number; d: number; tx: number; ty: number } | null;
-  points?: number[];
 }
 
 /** Рисует один PIXI.Graphics на Skia-canvas (локальные координаты, без world matrix). */
@@ -44,7 +28,7 @@ export function drawGraphics(
     return;
   }
 
-  for (const raw of geometry.graphicsData as GraphicsDataLike[]) {
+  for (const raw of geometry.graphicsData as PixiGraphicsDataLike[]) {
     const data = raw;
     canvas.save();
 
@@ -86,7 +70,7 @@ export function drawGraphics(
   }
 }
 
-function getPolylinePoints(data: GraphicsDataLike): number[] | null {
+function getPolylinePoints(data: PixiGraphicsDataLike): number[] | null {
   const shapePts = data.shape.points;
   if (shapePts && shapePts.length >= 4) {
     return shapePts;
@@ -97,7 +81,7 @@ function getPolylinePoints(data: GraphicsDataLike): number[] | null {
   return null;
 }
 
-function buildPathFromShape(canvasKit: CanvasKit, data: GraphicsDataLike): Path | null {
+function buildPathFromShape(canvasKit: CanvasKit, data: PixiGraphicsDataLike): Path | null {
   const shape = data.shape;
   const path = new canvasKit.Path();
 

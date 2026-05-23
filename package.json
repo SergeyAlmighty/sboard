@@ -5,7 +5,6 @@
   "type": "module",
   "scripts": {
     "postinstall": "node scripts/copy-wasm.cjs",
-    "start": "vite",
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview"

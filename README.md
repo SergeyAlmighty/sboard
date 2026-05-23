@@ -1,4 +1,4 @@
-# Pixi.js + Skia — тестовое задание
+# Pixi.js + Skia
 
 Приложение на **TypeScript**, объединяющее **pixi.js-legacy 7.2.4** (`forceCanvas: true`) и **Skia (CanvasKit WASM)**:
 
@@ -33,20 +33,33 @@ npm run preview
 
 ```
 src/
-  main.ts                 — точка входа, UI
-  scene/                  — демо-сцена из задания
+  main.ts                      — точка входа
+  config/constants.ts          — размеры сцены, цвета
+  app/
+    DemoApp.ts                 — композиция: Pixi + Skia + UI + события
+    createPixiApp.ts           — PIXI.Application (forceCanvas)
+    SkiaRefreshQueue.ts        — очередь перерисовки Skia
+  scene/                       — демо-сцена и случайные фигуры
   skia/
-    ISkiaRenderer.ts      — интерфейс обёртки
-    SkiaRenderer.ts       — реализация
-    PixiToSkiaConverter.ts
+    ISkiaRenderer.ts           — интерфейс обёртки
+    SkiaRenderer.ts            — реализация
+    PixiToSkiaConverter.ts     — обход DisplayObject
+    convertPixiContainerToSkia.ts
     graphicsConverter.ts
     spriteConverter.ts
-  pdf/pdfExporter.ts      — экспорт PDF
+    index.ts                   — публичный API модуля
+  pdf/pdfExporter.ts
   events/
-    interactionManager.ts
-    graphicsHitTest.ts  — кастомный hit-test для Graphics
+    interactionManager.ts      — pointer на двух канвасах
+    graphicsHitTest.ts
+    sceneHitTest.ts
+    enableInteractive.ts
+    pointerEmitter.ts
+  ui/statusLog.ts
+  types/graphicsData.ts        — общие типы geometry
+  utils/canvasCoords.ts
 public/
-  canvaskit-pdf.wasm      — копируется при npm install
+  canvaskit-pdf.wasm
 ```
 
 ## WASM (Skia)
@@ -56,45 +69,38 @@ public/
 ## Использование API
 
 ```typescript
-import { loadCanvasKit } from './skia/canvasKitLoader';
-import { SkiaRenderer } from './skia/SkiaRenderer';
+import { loadCanvasKit, SkiaRenderer, createPixiToSkiaConverter } from './skia';
 
 const canvasKit = await loadCanvasKit();
 const renderer = new SkiaRenderer(canvasKit);
 renderer.bindHtmlCanvas(document.getElementById('skia-canvas'));
-await renderer.renderToSurface(pixiContainer, 800, 500);
-```
 
-Конвертация контейнера (как в задании):
-
-```typescript
-const convertPixiContainerToSkia = async (container: PIXI.Container) => {
-  await renderer.renderToSurface(container, width, height);
-};
+const convertPixiContainerToSkia = createPixiToSkiaConverter(renderer, 800, 500);
+await convertPixiContainerToSkia(mainContainer);
 ```
 
 ## Допущения
 
 ### Hit-test и события pointer
 
-События `pointerdown` / `pointerup` на **обоих** канвасах обрабатываются через общий кастомный hit-test (`src/events/graphicsHitTest.ts`, `InteractionManager`), а не через полностью штатные механизмы ни Pixi, ни Skia:
+События `pointerdown` / `pointerup` на **обоих** канвасах обрабатываются через общий кастомный hit-test (`graphicsHitTest.ts`, `sceneHitTest.ts`), а не через полностью штатные механизмы ни Pixi, ни Skia:
 
 | Подход | Почему не используется в демо |
 |--------|-------------------------------|
 | **Pixi** `eventMode = 'static'` + встроенный EventSystem (`container.interactive` в v7) | Для **линий** (`moveTo` / `lineTo`) и **узких** фигур встроенный hit-test опирается на `getBounds()` / `hitArea`. Без явного `hitArea` линии и тонкие прямоугольники часто не попадают под курсор и клик. Ручной `hitArea` на каждый сегмент линии — громоздко и дублирует геометрию. |
 | **CanvasKit** (`canvaskit-wasm-pdf`) `path.contains(x, y)` | Для **заливок** (rect, ellipse) `contains` работает предсказуемо. Для **обводок-линий** (stroke без замкнутой заливки) попадание по клику через `contains` **не соответствует** ожидаемой «толщине линии» — фактически не пригодно для hit-test линий из задания (`g3`, `g4`, случайные линии). |
 
-**Что сделано вместо этого:** hit-test по данным `PIXI.Graphics.geometry` — заливка через `shape.contains`, обводка — расстояние от точки до отрезков полилинии с учётом `lineStyle.width`. Один и тот же алгоритм обслуживает Pixi-канвас и Skia-канвас (координаты сцены совпадают с размером 800×500).
+**Что сделано вместо этого:** hit-test по данным `PIXI.Graphics.geometry` — заливка через `shape.contains`, обводка — расстояние от точки до отрезков полилинии с учётом `lineStyle.width`. Один и тот же алгоритм обслуживает Pixi-канвас и Skia-канвас.
 
-Интерактивные объекты помечаются `enableInteractive()` (`eventMode = 'none'`, чтобы не дублировать обработку со встроенным EventSystem Pixi). Обработчики `.on('pointerdown'|'pointerup')` вешаются явно; для **новых** случайных фигур — `attachPointerEvents()` после добавления на сцену.
+Интерактивные объекты помечаются `enableInteractive()` (`eventMode = 'none'`, чтобы не дублировать обработку со встроенным EventSystem Pixi). Обработчики `.on('pointerdown'|'pointerup')` вешаются явно; для **новых** случайных фигур — колбэк `onCreated` → `attachPointerEvents()`.
 
 ### Рендер Skia
 
-- Skia-канвас **не** синхронизируется с каждым кадром Pixi ticker — перерисовка по действиям пользователя (добавление/очистка фигур, кнопка «Обновить Skia»). Это упрощение демо, не требование задания.
+- Skia-канвас **не** синхронизируется с каждым кадром Pixi ticker — перерисовка по действиям пользователя (добавление/очистка фигур, кнопка «Обновить Skia»).
 - Конвертация Pixi → Skia идёт по `graphicsData` / путям, а не через снимок Pixi-canvas.
 
 ### Прочее
 
-- Версия Pixi: **pixi.js-legacy@7.2.4** (как в задании `7.2.4-legacy`) с `forceCanvas: true`.
+- Версия Pixi: **pixi.js-legacy@7.2.4** с `forceCanvas: true`.
 - PDF содержит векторные пути (не растровый снимок canvas).
 - Для спрайтов нужны загруженные текстуры (PNG); демо-сцена построена на `Graphics`.

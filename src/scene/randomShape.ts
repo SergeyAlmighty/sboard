@@ -4,7 +4,10 @@ import { enableInteractive } from '../events/interactionManager';
 const COLORS = [0xff6b6b, 0x4ecdc4, 0xffe66d, 0x95e1d3, 0xaa96da, 0xfcbad3];
 
 /** Добавляет случайную фигуру или линию в слой. */
-export function addRandomShape(layer: PIXI.Container): PIXI.Graphics {
+export function addRandomShape(
+  layer: PIXI.Container,
+  onCreated?: (shape: PIXI.Graphics) => void
+): PIXI.Graphics {
   const g = new PIXI.Graphics();
   g.name = `random_${Date.now()}`;
 
@@ -36,5 +39,6 @@ export function addRandomShape(layer: PIXI.Container): PIXI.Graphics {
   enableInteractive(g);
 
   layer.addChild(g);
+  onCreated?.(g);
   return g;
 }

@@ -2,13 +2,16 @@ import type { Container } from 'pixi.js-legacy';
 import type { SkiaRenderer } from './SkiaRenderer';
 
 /**
- * Конвертация PIXI.Container в отрисовку Skia.
+ * Конвертация и отрисовка PIXI.Container на Skia.
+ *
+ * @example
+ * const convertPixiContainerToSkia = createPixiToSkiaConverter(renderer, 800, 500);
+ * await convertPixiContainerToSkia(mainContainer);
  */
-export async function convertPixiContainerToSkia(
-  container: Container,
+export function createPixiToSkiaConverter(
   renderer: SkiaRenderer,
   width: number,
   height: number
-): Promise<void> {
-  await renderer.renderToSurface(container, width, height);
+): (container: Container) => Promise<void> {
+  return (container: Container) => renderer.renderToSurface(container, width, height);
 }

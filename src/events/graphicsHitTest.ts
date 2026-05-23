@@ -1,16 +1,9 @@
 import { Graphics, Point, Sprite, type DisplayObject } from 'pixi.js-legacy';
 import { prepareGraphicsGeometry } from '../skia/graphicsConverter';
+import type { PixiGraphicsDataLike } from '../types/graphicsData';
 
 const _local = new Point();
 const _shapeLocal = new Point();
-
-interface GraphicsDataLike {
-  shape: { type: number; contains?: (x: number, y: number) => boolean };
-  fillStyle: { visible?: boolean; alpha?: number };
-  lineStyle: { visible?: boolean; width?: number; alpha?: number };
-  matrix?: { applyInverse: (p: Point, out: Point) => Point } | null;
-  points?: number[];
-}
 
 /**
  * Hit-test Graphics в тех же координатах, что и отрисовка Skia:
@@ -25,8 +18,8 @@ export function graphicsContainsGlobalPoint(graphics: Graphics, global: Point): 
 
   graphics.worldTransform.applyInverse(global, _local);
 
-  for (const raw of geometry.graphicsData as GraphicsDataLike[]) {
-    if (raw.matrix) {
+  for (const raw of geometry.graphicsData as PixiGraphicsDataLike[]) {
+    if (raw.matrix?.applyInverse) {
       raw.matrix.applyInverse(_local, _shapeLocal);
     } else {
       _shapeLocal.copyFrom(_local);
