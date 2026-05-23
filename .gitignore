@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build
+dist/
+*.tsbuildinfo
+
+# Skia WASM (copied on npm install)
+public/canvaskit-pdf.wasm
+
+# Temp / artifacts
+_extract/
+package/
+html2pdf-skia-*.tgz
+assignment.txt
+*.docx
+*.log
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Test / coverage
+coverage/

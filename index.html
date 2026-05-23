@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pixi + Skia — тестовое задание</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <header class="header">
+      <h1>Pixi.js + Skia (CanvasKit)</h1>
+      <p class="subtitle">
+        Рендер PIXI.Container через Skia, события на обоих канвасах, векторный PDF
+      </p>
+    </header>
+
+    <section class="toolbar">
+      <button id="btn-random" type="button">Случайная фигура</button>
+      <button id="btn-refresh-skia" type="button">Обновить Skia</button>
+      <button id="btn-export-pdf" type="button">Экспорт в PDF</button>
+      <button id="btn-clear" type="button">Очистить фигуры</button>
+      <span id="status" class="status"></span>
+    </section>
+
+    <section class="canvases">
+      <div class="canvas-panel">
+        <h2>Pixi.js (Canvas)</h2>
+        <div id="pixi-host" class="canvas-host"></div>
+      </div>
+      <div class="canvas-panel">
+        <h2>Skia (CanvasKit)</h2>
+        <canvas id="skia-canvas" width="800" height="500"></canvas>
+      </div>
+    </section>
+
+    <section class="log-panel">
+      <h2>События pointerDown / pointerUp</h2>
+      <pre id="event-log"></pre>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
